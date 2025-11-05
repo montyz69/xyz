@@ -79,8 +79,15 @@ class ServiceCategoryServiceTest {
 
     @Test
     void testUpdateCategory_Success() {
+        // Set up the existing category
+        category.setName("Plumbing");
+
+        // Set up the request with the SAME name (no name change)
+        request.setName("Plumbing");
+        request.setDescription("Updated description");
+        request.setActive(true);
+
         when(serviceCategoryRepository.findById(any())).thenReturn(Optional.of(category));
-        when(serviceCategoryRepository.existsByName(anyString())).thenReturn(false);
         when(serviceCategoryRepository.save(any(ServiceCategory.class))).thenReturn(category);
 
         ServiceCategoryResponse response = serviceCategoryService.updateCategory(1L, request);
@@ -88,6 +95,53 @@ class ServiceCategoryServiceTest {
         assertNotNull(response);
         assertEquals("Plumbing", response.getName());
         verify(serviceCategoryRepository).save(any(ServiceCategory.class));
+        // existsByName should NOT be called when name doesn't change
+        verify(serviceCategoryRepository, never()).existsByName(anyString());
+    }
+
+    @Test
+    void testUpdateCategory_WithNameChange_Success() {
+        // Set up the existing category
+        category.setName("Plumbing");
+
+        // Set up the request with a DIFFERENT name
+        request.setName("Electrical");
+        request.setDescription("Updated description");
+        request.setActive(true);
+
+        when(serviceCategoryRepository.findById(any())).thenReturn(Optional.of(category));
+        when(serviceCategoryRepository.existsByName("Electrical")).thenReturn(false);
+        when(serviceCategoryRepository.save(any(ServiceCategory.class))).thenAnswer(invocation -> {
+            ServiceCategory savedCategory = invocation.getArgument(0);
+            savedCategory.setName("Electrical");
+            return savedCategory;
+        });
+
+        ServiceCategoryResponse response = serviceCategoryService.updateCategory(1L, request);
+
+        assertNotNull(response);
+        assertEquals("Electrical", response.getName());
+        verify(serviceCategoryRepository).save(any(ServiceCategory.class));
+        verify(serviceCategoryRepository).existsByName("Electrical");
+    }
+
+    @Test
+    void testUpdateCategory_WithNameChange_AlreadyExists() {
+        // Set up the existing category
+        category.setName("Plumbing");
+
+        // Set up the request with a DIFFERENT name that already exists
+        request.setName("Electrical");
+
+        when(serviceCategoryRepository.findById(any())).thenReturn(Optional.of(category));
+        when(serviceCategoryRepository.existsByName("Electrical")).thenReturn(true);
+
+        BadRequestException exception = assertThrows(BadRequestException.class, () -> {
+            serviceCategoryService.updateCategory(1L, request);
+        });
+
+        assertEquals("Service category with this name already exists", exception.getMessage());
+        verify(serviceCategoryRepository, never()).save(any(ServiceCategory.class));
     }
 
     @Test
