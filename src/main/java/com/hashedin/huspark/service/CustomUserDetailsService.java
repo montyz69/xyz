@@ -1,6 +1,5 @@
 package com.hashedin.huspark.service;
 
-import com.hashedin.huspark.exception.ResourceNotFoundException;
 import com.hashedin.huspark.model.User;
 import com.hashedin.huspark.model.UserStatus;
 import com.hashedin.huspark.repository.UserRepository;
